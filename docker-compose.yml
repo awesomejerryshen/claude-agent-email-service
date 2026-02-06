@@ -1,0 +1,136 @@
+version: '3.8'
+
+services:
+  # Email Gateway Service
+  email-gateway:
+    build:
+      context: ./packages/email-gateway
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgres@postgres:5432/claude_email
+      - REDIS_URL=redis://redis:6379
+      - IMAP_HOST=imap.gmail.com
+      - IMAP_PORT=993
+      - IMAP_USER=${EMAIL_USER}
+      - IMAP_PASSWORD=${EMAIL_PASSWORD}
+    depends_on:
+      - postgres
+      - redis
+    restart: unless-stopped
+    networks:
+      - claude-network
+
+  # Agent Manager Service
+  agent-manager:
+    build:
+      context: ./packages/agent-manager
+      dockerfile: Dockerfile
+    ports:
+      - "3001:3001"
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgres@5432/claude_email
+      - REDIS_URL=redis://redis:6379
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+    depends_on:
+      - postgres
+      - redis
+    restart: unless-stopped
+    networks:
+      - claude-network
+
+  # Skill Runtime Service
+  skill-runtime:
+    build:
+      context: ./packages/skill-runtime
+      dockerfile: Dockerfile
+    ports:
+      - "3002:3002"
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgres@5432/claude_email
+      - REDIS_URL=redis://redis:6379
+      - MAX_RUNTIME_MS=30000
+      - MAX_MEMORY_MB=512
+      - MAX_CPU_PERCENT=70
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    depends_on:
+      - postgres
+      - redis
+    restart: unless-stopped
+    networks:
+      - claude-network
+
+  # Skill Registry Service
+  skill-registry:
+    build:
+      context: ./packages/skill-registry
+      dockerfile: Dockerfile
+    ports:
+      - "3003:3003"
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgres@5432/claude_email
+      - REDIS_URL=redis://redis:6379
+    - REGISTRY_API_KEY=${REGISTRY_API_KEY}
+    depends_on:
+      - postgres
+      - redis
+    restart: unless-stopped
+    networks:
+      - claude-network
+
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      - POSTGRES_USER=claude_email
+      - POSTGRES_PASSWORD=claude_password
+      - POSTGRES_DB=claude_email
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    restart: unless-stopped
+    networks:
+      - claude-network
+
+  # Redis Cache
+  redis:
+    image: redis:7-alpine
+    volumes:
+      - redis-data:/data
+    restart: unless-stopped
+    networks:
+      - claude-network
+
+  # Adminer (Database Management)
+  adminer:
+    image: adminer:4.8.4
+    ports:
+      - "8080:8080"
+    environment:
+      - ADMINER_DEFAULT_SERVER=postgres
+      - ADMINER_SERVER_HOST=postgres
+      - ADMINER_SERVER_PORT=5432
+      - ADMINER_SERVER_USER=claude_email
+      - ADMINER_SERVER_PASSWORD=claude_password
+      - ADMINER_SERVER_DB=claude_email
+    depends_on:
+      - postgres
+    restart: unless-stopped
+    networks:
+      - claude-network
+
+networks:
+  claude-network:
+    driver: bridge
+
+volumes:
+  postgres-data:
+  redis-data:
+
+# Development overrides
+# Create .env file with your credentials
+# EMAIL_USER=your-email@gmail.com
+# EMAIL_PASSWORD=your-app-password
+# ANTHROPIC_API_KEY=your-anthropic-api-key
+# REGISTRY_API_KEY=your-registry-api-key

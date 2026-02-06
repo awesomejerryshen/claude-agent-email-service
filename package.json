@@ -1,0 +1,33 @@
+{
+  "name": "claude-agent-email-service",
+  "version": "1.0.0",
+  "description": "AI Agent as a Service - Customer interaction via email",
+  "private": true,
+  "scripts": {
+    "clean": "turbo run clean",
+    "build": "turbo run build",
+    "dev": "turbo run dev --parallel",
+    "test": "turbo run test",
+    "lint": "turbo run lint",
+    "format": "turbo run format",
+    "docker:build": "docker build -t claude-agent-email-service .",
+    "docker:up": "docker-compose up -d",
+    "docker:down": "docker-compose down",
+    "skill:build": "cd packages/skill-runtime && npm run build",
+    "skill:test": "cd packages/skill-runtime && npm run test"
+  },
+  "workspaces": [
+    "packages/*"
+  ],
+  "devDependencies": {
+    "@anthropic-ai/sdk": "^0.6.0",
+    "turbo": "^1.10.0"
+  },
+  "devEngines": {
+    "node": ">=20.0.0"
+  },
+  "packageManager": "pnpm@8",
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
